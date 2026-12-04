@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none';">
+<title>Agent Checkout | Interactive Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#17232f;font:16px/1.55 system-ui,-apple-system,sans-serif}header{background:#17232f;color:white;padding:24px max(20px,calc((100vw - 1000px)/2))}header strong{font-size:22px}header p{margin:4px 0;color:#b9c8d5}main{max-width:1000px;margin:auto;padding:28px 20px 48px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;color:#456074}h1{font-size:clamp(25px,4vw,38px);line-height:1.2;margin:8px 0 16px}h2{font-size:19px;margin:0 0 16px}p{margin:8px 0 18px}.notice{font-size:13px;color:#506174;border-left:3px solid #8798a8;padding:4px 12px;margin-bottom:24px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:20px}.panel{background:white;border:1px solid #dce4eb;border-radius:18px;padding:24px;min-width:0}.bubble{background:#edf2f7;border-radius:14px;padding:16px;margin:12px 0}.muted{font-size:13px;color:#526478}.product{display:flex;align-items:center;gap:14px;border-bottom:1px solid #e3e9ef;padding:0 0 18px;margin:0 0 18px}.art{width:64px;height:64px;border-radius:12px;background:#e1e9ef;display:grid;place-items:center;font-size:29px;flex-shrink:0}.product b{display:block}.step{font-size:12px;font-weight:700;color:#397067;letter-spacing:.06em}.choice{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #dce4eb;border-radius:10px;margin:8px 0;cursor:pointer}.choice span{flex:1}.choice input{accent-color:#196859}.line{display:flex;justify-content:space-between;gap:12px;margin:9px 0}.total{border-top:1px solid #dce4eb;padding:14px 0;font-weight:700;font-size:20px}.buttons{display:flex;gap:10px;flex-wrap:wrap}button{font:inherit;font-weight:650;border:0;border-radius:10px;background:#176457;color:white;cursor:pointer;padding:11px 16px}button.secondary{background:#edf2f7;color:#273d50}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #62ab9c;outline-offset:3px}fieldset{margin:0;padding:0;border:0}legend{font-weight:650;margin-bottom:4px}.status{padding:12px 14px;background:#eef4f2;border-radius:10px;margin:14px 0;min-height:52px;color:#254c43}.hidden{display:none}footer{font-size:13px;color:#526478;margin-top:24px}@media(max-width:700px){.layout{grid-template-columns:1fr}.panel{padding:20px}}
+</style>
+</head>
+<body>
+<header><strong>Agent Checkout</strong><p>AI shopping · Owner-controlled checkout</p></header>
+<main>
+<div class="eyebrow">INTERACTIVE PRODUCT WALKTHROUGH</div>
+<h1>從 AI 推薦，到你確認結帳。</h1>
+<p>保留原本的 AI 助理，把重複的購物步驟交給結帳工具。</p>
+<div class="notice"><strong>離線展示：</strong>以下為虛構情境。沒有真實商家、登入、Face ID、付款或訂單。</div>
+<div class="layout">
+<section class="panel" aria-label="AI 對話">
+<h2>01 · AI Assistant</h2>
+<div class="bubble"><div class="muted">使用者</div>幫我找一條 USB-C 充電線，含運不要超過 NT$500。</div>
+<div class="bubble"><div class="muted">AI 助理（模擬）</div>找到一件符合需求的商品。可以交給 Agent Checkout，讓你確認配送與總價。</div>
+<button id="start">交給 Agent Checkout</button>
+<div id="aiStatus" class="status" role="status">等待使用者啟動示範。</div>
+</section>
+<section class="panel" aria-label="Wallet">
+<h2>02 · Wallet</h2>
+<div class="product"><div class="art" aria-hidden="true">↯</div><div><b>USB-C 充電線</b><span class="muted">示範商店 · 藍色 · 1 公尺 · 1 件</span></div></div>
+<div class="step" id="step">等待商品交接</div>
+<fieldset id="delivery" disabled><legend>配送方式</legend>
+<label class="choice"><input type="radio" name="shipping" value="0"><span>門市取貨</span><b>免費</b></label>
+<label class="choice"><input type="radio" name="shipping" value="60"><span>一般宅配</span><b>NT$60</b></label>
+</fieldset>
+<div class="line"><span>商品小計</span><b>NT$299</b></div>
+<div class="line"><span>運費</span><b id="fee">尚未選擇</b></div>
+<div class="line total"><span>含運總額</span><span id="total">—</span></div>
+<div class="muted">使用者預算上限：NT$500</div>
+<div class="status" id="walletStatus" role="status">啟動後選擇配送方式。</div>
+<div class="buttons"><button id="review" disabled>確認結帳摘要</button><button class="secondary" id="decline" disabled>取消</button></div>
+<div class="buttons hidden" id="approval"><button id="approve">模擬授權（不付款）</button><button class="secondary" id="back">返回修改</button></div>
+<button class="secondary hidden" id="reset">重新示範</button>
+</section>
+</div>
+<footer>Agent Checkout · Competition demo · All data fictional. No network connections or actual checkout actions.</footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const fields=[...document.querySelectorAll('input[name="shipping"]')];
+let state='idle', fee=null;
+function render(){
+ const active=state==='choose',review=state==='review',done=state==='approved'||state==='declined';
+ el('start').disabled=state!=='idle';
+ el('delivery').disabled=!active;
+ el('review').disabled=!active||fee===null;
+ el('review').classList.toggle('hidden',review||done);
+ el('decline').disabled=state==='idle'||done;
+ el('decline').classList.toggle('hidden',done);
+ el('approval').classList.toggle('hidden',!review);
+ el('reset').classList.toggle('hidden',!done);
+ el('fee').textContent=fee===null?'尚未選擇':'NT$'+fee;
+ el('total').textContent=fee===null?'—':'NT$'+(299+fee);
+ const messages={
+ idle:['等待商品交接','啟動後選擇配送方式。','等待使用者啟動示範。'],
+ choose:['待補配送資訊','請選擇配送方式，尚未取得付款授權。','商品已交接（模擬），等待配送選擇。'],
+ review:['待使用者確認','請核對商品、配送方式與含運總額。下一步僅模擬授權。','等待使用者確認交易摘要。'],
+ approved:['模擬授權完成','示範已結束。沒有實際付款，也沒有成立訂單。','收到模擬授權結果；未付款、無真實訂單。'],
+ declined:['已取消示範','請求已取消。沒有任何交易。','使用者已取消。']
+ };
+ const [a,b,c]=messages[state];el('step').textContent=a;el('walletStatus').textContent=b;el('aiStatus').textContent=c;
+}
+el('start').addEventListener('click',()=>{if(state==='idle'){state='choose';render();}});
+fields.forEach(f=>f.addEventListener('change',()=>{if(state==='choose'){fee=Number(f.value);render();}}));
+el('review').addEventListener('click',()=>{if(state==='choose'&&fee!==null&&299+fee<=500){state='review';render();}});
+el('back').addEventListener('click',()=>{if(state==='review'){state='choose';render();}});
+el('approve').addEventListener('click',()=>{if(state==='review'){state='approved';render();}});
+el('decline').addEventListener('click',()=>{if(state==='choose'||state==='review'){state='declined';render();}});
+el('reset').addEventListener('click',()=>{state='idle';fee=null;fields.forEach(f=>f.checked=false);render();});
+render();
+</script>
+</body>
+</html>
